@@ -36,7 +36,7 @@ func (t *tokenManager) load(ctx context.Context) (*CredentialRecord, error) {
 // adopt — 6절 3 · 5절. 저장한 뒤에 쓴다.
 func (t *tokenManager) adopt(ctx context.Context, set *tokenSet) error {
 	t.setAccess(nil)
-	record := CredentialRecord{Version: 1, RefreshToken: set.RefreshToken, Scope: set.Scope, SavedAt: iso(t.ports.Clock.Now())}
+	record := CredentialRecord{Version: RuleStorageRecordVersion, RefreshToken: set.RefreshToken, Scope: set.Scope, SavedAt: iso(t.ports.Clock.Now())}
 	if err := t.ports.Store.Save(ctx, record); err != nil {
 		return sdkError(CodeStorageFailed, "새 로그인을 보안 저장소에 두지 못했다 — 새 토큰을 쓰지 않는다", err)
 	}
@@ -136,11 +136,13 @@ func (t *tokenManager) forgetStored(ctx context.Context) {
 	}
 }
 
-// logout — 7절. 폐기 요청은 한 번, 결과와 상관없이 지운다.
+// logout — 7절. 폐기 요청은 한 번, 결과와 상관없이 지운다. 기록을 읽지 못해도 지운다(1.2.2).
 func (t *tokenManager) logout(ctx context.Context) (bool, error) {
 	record, err := t.load(ctx)
 	if err != nil {
-		return false, err
+		// 읽기 실패로 멈추면 Clear가 돌지 않아 이 기기에 로그인이 남는다 — 폐기할 토큰을 모를 뿐 지우기는 한다
+		t.ports.Logger.Warn("로그인 기록을 읽지 못해 서버 폐기 없이 이 기기의 기록을 지운다")
+		record = nil
 	}
 	revoked := false
 	if record != nil {

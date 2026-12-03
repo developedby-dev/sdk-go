@@ -4,7 +4,7 @@ import "encoding/json"
 
 // 공개 API 응답의 SDK 모델 — 필드 이름은 contracts 그대로(JSON 태그), 없을 수 있는 값은 포인터.
 
-// EntitlementTerm은 기간이다. Type을 먼저 분기한다 — 영구(PERPETUAL)는 잔여 필드가 nil이다.
+// EntitlementTerm은 기간이다. Type을 먼저 분기한다 — 1회 구매(PERPETUAL)는 잔여 필드가 nil이다.
 type EntitlementTerm struct {
 	Type             string  `json:"type"`
 	ExpiresAt        *string `json:"expiresAt"`

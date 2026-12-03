@@ -21,25 +21,26 @@ import (
 )
 
 var (
-	mu        sync.Mutex
-	now       int64 // Unix 밀리초
-	timers    []*timer
-	seq       int
-	running   int
-	waiters   = map[int]<-chan struct{}{}
-	waiterID  int
-	pending   = map[string]*exchange{}
-	randoms   []float64
-	uuids     int
-	httpSeq   int
-	record    *bydev.CredentialRecord
-	failLoad  bool
-	failSave  bool
-	failClr   bool
-	failPrint bool // set fingerprint.fail — 지문 출처를 읽지 못한다
-	client    *bydev.Client
-	login     *bydev.LoginAttempt
-	outMu     sync.Mutex
+	mu         sync.Mutex
+	now        int64 // Unix 밀리초
+	timers     []*timer
+	seq        int
+	running    int
+	waiters    = map[int]<-chan struct{}{}
+	waiterID   int
+	pending    = map[string]*exchange{}
+	randoms    []float64
+	uuids      int
+	httpSeq    int
+	record     *bydev.CredentialRecord
+	failLoad   bool
+	failSave   bool
+	failClr    bool
+	failPrint  bool // set fingerprint.fail — 지문 출처를 읽지 못한다
+	failListen bool // set listener.fail — 먼저 단 구독자가 알림마다 패닉한다(명세 8.8)
+	client     *bydev.Client
+	login      *bydev.LoginAttempt
+	outMu      sync.Mutex
 )
 
 type timer struct {
@@ -502,6 +503,15 @@ func initClient(raw json.RawMessage) {
 		fatal("New: %v", err)
 	}
 	client = c
+	// 기록하는 구독자보다 먼저 단다 — 이 구독자가 패닉해도 상태 기계와 뒤의 구독자는 그대로여야 한다 (명세 8.8)
+	session().Subscribe(func(bydev.SessionState) {
+		mu.Lock()
+		failing := failListen
+		mu.Unlock()
+		if failing {
+			panic("구독자 실패(시험)")
+		}
+	})
 	session().Subscribe(func(state bydev.SessionState) {
 		emit(map[string]any{"type": "event", "now": nowMs(), "event": map[string]any{"kind": "session.state", "state": bydev.StateJSON(state)}})
 	})
@@ -590,6 +600,8 @@ func main() {
 				failClr = value
 			case "fingerprint.fail":
 				failPrint = value
+			case "listener.fail":
+				failListen = value
 			}
 			mu.Unlock()
 			settle()

@@ -62,7 +62,7 @@ func run() int {
 		_ = store.Clear(ctx)
 		_ = os.RemoveAll(bydev.AppDataDir(appName))
 	}()
-	record := bydev.CredentialRecord{Version: 1, RefreshToken: "rt_node_test_00000000001", Scope: "entitlement.read", SavedAt: "2026-10-06T13:00:00Z"}
+	record := bydev.CredentialRecord{Version: bydev.RuleStorageRecordVersion, RefreshToken: "rt_node_test_00000000001", Scope: "entitlement.read", SavedAt: "2026-10-06T13:00:00Z"}
 	rotated := record
 	rotated.RefreshToken = "rt_keychain_rotated_000001"
 	check := func() error {

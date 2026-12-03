@@ -4,7 +4,7 @@
 package bydev
 
 // SpecVersion은 이 SDK가 따르는 동작 명세 판이다.
-const SpecVersion = "1.2.0"
+const SpecVersion = "1.2.2"
 
 // DeviceCodeGrantType은 RFC 8628 디바이스 코드 grant_type이다.
 const DeviceCodeGrantType = "urn:ietf:params:oauth:grant-type:device_code"
@@ -36,6 +36,7 @@ const CodeValidationFailed = "VALIDATION_FAILED"
 const CodeTestModeOnly = "TEST_MODE_ONLY"
 const CodeInternalError = "INTERNAL_ERROR"
 const CodeEntitlementVersionNotCovered = "ENTITLEMENT_VERSION_NOT_COVERED"
+const CodeAppVersionBlocked = "APP_VERSION_BLOCKED"
 
 // SDK 에러 코드 (명세 3.3).
 const CodeNetworkError = "NETWORK_ERROR"
@@ -51,7 +52,7 @@ const CodeConfiguration = "CONFIGURATION"
 const CodeWebhookInvalid = "WEBHOOK_INVALID"
 
 // APIErrorHTTPStatus는 API 에러 코드의 HTTP 상태다.
-var APIErrorHTTPStatus = map[string]int{"INVALID_CLIENT": 401, "AUTHORIZATION_PENDING": 400, "SLOW_DOWN": 400, "EXPIRED_TOKEN": 401, "INVALID_GRANT": 400, "SCOPE_INSUFFICIENT": 403, "ENTITLEMENT_NOT_FOUND": 404, "ENTITLEMENT_EXPIRED": 403, "ENTITLEMENT_REVOKED": 403, "ENTITLEMENT_SUSPENDED": 403, "DEVICE_IN_USE": 409, "INSTANCE_ALREADY_RUNNING": 409, "DEVICE_LIMIT_EXCEEDED": 409, "SESSION_REVOKED": 401, "SESSION_SUPERSEDED": 401, "TAKEOVER_LIMIT_EXCEEDED": 429, "DEVICE_NOT_FOUND": 404, "DEVICE_RELEASE_LIMIT_EXCEEDED": 429, "PRODUCT_NOT_FOUND": 404, "PRODUCT_SUSPENDED": 403, "RATE_LIMITED": 429, "IDEMPOTENCY_KEY_CONFLICT": 409, "VALIDATION_FAILED": 400, "TEST_MODE_ONLY": 403, "INTERNAL_ERROR": 500, "ENTITLEMENT_VERSION_NOT_COVERED": 403}
+var APIErrorHTTPStatus = map[string]int{"INVALID_CLIENT": 401, "AUTHORIZATION_PENDING": 400, "SLOW_DOWN": 400, "EXPIRED_TOKEN": 401, "INVALID_GRANT": 400, "SCOPE_INSUFFICIENT": 403, "ENTITLEMENT_NOT_FOUND": 404, "ENTITLEMENT_EXPIRED": 403, "ENTITLEMENT_REVOKED": 403, "ENTITLEMENT_SUSPENDED": 403, "DEVICE_IN_USE": 409, "INSTANCE_ALREADY_RUNNING": 409, "DEVICE_LIMIT_EXCEEDED": 409, "SESSION_REVOKED": 401, "SESSION_SUPERSEDED": 401, "TAKEOVER_LIMIT_EXCEEDED": 429, "DEVICE_NOT_FOUND": 404, "DEVICE_RELEASE_LIMIT_EXCEEDED": 429, "PRODUCT_NOT_FOUND": 404, "PRODUCT_SUSPENDED": 403, "RATE_LIMITED": 429, "IDEMPOTENCY_KEY_CONFLICT": 409, "VALIDATION_FAILED": 400, "TEST_MODE_ONLY": 403, "INTERNAL_ERROR": 500, "ENTITLEMENT_VERSION_NOT_COVERED": 403, "APP_VERSION_BLOCKED": 403}
 
 // SDKErrorCodes는 SDK가 만드는 에러 코드 목록이다.
 var SDKErrorCodes = []string{"NETWORK_ERROR", "PROTOCOL_ERROR", "STORAGE_FAILED", "NOT_SIGNED_IN", "TOKEN_INVALID", "GENERATION_REGRESSED", "OFFLINE_EXPIRED", "DOWNLOAD_INTEGRITY", "LOGIN_CANCELLED", "CONFIGURATION", "WEBHOOK_INVALID"}
@@ -221,7 +222,7 @@ var RouteReleaseSession = Route{Method: "DELETE", Path: "/v1/sessions/{sid}"}
 var RouteRevokeToken = Route{Method: "POST", Path: "/v1/oauth/revoke"}
 
 // 규칙 (sdks/spec/rules.json).
-const RuleSpecVersion = "1.2.0"
+const RuleSpecVersion = "1.2.2"
 const RuleApi = "v1"
 const RuleUserAgentPattern = "^bydev-(typescript|dotnet|swift|kotlin|python|go|rust|c)/[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?( .+)?$"
 const RuleHttpTimeoutSec = 30

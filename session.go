@@ -111,7 +111,7 @@ type DeviceInfo struct {
 }
 
 // AppInfo는 실행 중인 앱이다(명세 1절 · ADR-0049) — 배포 대상(CheckForUpdate의 target과 같은 값)과 콘솔에 업로드한 버전 문자열.
-// 세션 획득에 싣는다. 업데이트 제공 기한이 있는 영구 이용권은 이 값이 없으면 획득이 ENTITLEMENT_VERSION_NOT_COVERED로 거절된다.
+// 세션 획득에 싣는다. 업데이트 제공 기한이 있는 1회 구매 이용권은 이 값이 없으면 획득이 ENTITLEMENT_VERSION_NOT_COVERED로 거절된다.
 type AppInfo struct {
 	Target  string
 	Version string
@@ -182,20 +182,38 @@ func (s *Session) setState(next SessionState) {
 	s.mu.Unlock()
 	for _, l := range listeners {
 		if l != nil {
-			l(next)
+			s.notify(l, next)
 		}
 	}
+}
+
+// notify는 구독자 하나에 알린다 — 구독자가 패닉해도 상태 기계 · 다른 구독자는 그대로다(명세 8.8). 패닉은 warn 로그로만 남긴다
+func (s *Session) notify(listener func(SessionState), next SessionState) {
+	defer func() {
+		if r := recover(); r != nil {
+			s.ports.Logger.Warn("세션 상태 구독자가 패닉했다")
+		}
+	}()
+	listener(next)
 }
 
 // Start는 Stopped에서만 의미가 있다(8.2절).
 func (s *Session) Start() {
 	s.mu.Lock()
-	if s.current.Type() != "Stopped" {
+	stopped, run := s.current.Type() == "Stopped", s.run
+	s.mu.Unlock()
+	if !stopped {
+		return
+	}
+	// 난수 포트는 잠금 밖에서 부른다(명세 2절) — 포트가 State()를 읽어도 멈추지 않게
+	instance := s.ports.Random.UUID()
+	s.mu.Lock()
+	if s.current.Type() != "Stopped" || s.run != run { // 그 사이 다른 Start가 먼저 시작했다
 		s.mu.Unlock()
 		return
 	}
 	s.run++
-	s.instance = s.ports.Random.UUID()
+	s.instance = instance
 	s.mu.Unlock()
 	s.beginAcquire(false, nil)
 }
@@ -349,21 +367,39 @@ func (s *Session) fingerprintHash(ctx context.Context) string {
 	}
 	source, err := s.ports.Fingerprint.Read(ctx)
 	value := strings.TrimSpace(source)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.fingerprint != "" { // 다른 고루틴이 먼저 정했다
-		return s.fingerprint
+	failed := err != nil || value == ""
+	// 난수 · 로거 포트는 잠금 밖에서 부른다(명세 2절) — 로거가 State()를 읽어도 멈추지 않게. 물러날 ID는 미리 구하고 잠금 안에서는 채택만 한다
+	candidate := ""
+	if failed {
+		s.mu.Lock()
+		adopted := s.fallback
+		s.mu.Unlock()
+		if adopted == "" {
+			candidate = s.ports.Random.UUID()
+		}
 	}
-	if err != nil || value == "" {
-		if s.fallback == "" {
-			s.fallback = s.ports.Random.UUID()
-			s.ports.Logger.Warn("기기 지문 출처를 읽지 못해 이번 실행 동안만 쓰는 ID를 쓴다 — 출처 포트를 준다(명세 10절)")
+	s.mu.Lock()
+	if s.fingerprint != "" { // 다른 고루틴이 먼저 정했다
+		hash := s.fingerprint
+		s.mu.Unlock()
+		return hash
+	}
+	warn := false
+	if failed {
+		if s.fallback == "" { // 동시에 물러났으면 먼저 채택한 ID 하나만 쓴다
+			s.fallback = candidate
+			warn = true
 		}
 		value = s.fallback
 	}
 	sum := sha256.Sum256([]byte(value + RuleFingerprintSalt))
 	s.fingerprint = hex.EncodeToString(sum[:])
-	return s.fingerprint
+	hash := s.fingerprint
+	s.mu.Unlock()
+	if warn {
+		s.ports.Logger.Warn("기기 지문 출처를 읽지 못해 이번 실행 동안만 쓰는 ID를 쓴다 — 출처 포트를 준다(명세 10절)")
+	}
+	return hash
 }
 
 // acquire — 8.2절. 일시적 실패의 재시도는 같은 키.
